@@ -14,3 +14,15 @@ export interface ProductCreate {
 }
 
 export type ProductUpdate = Partial<ProductCreate>;
+
+export interface CartItem {
+  id: number;
+  product_id: number;
+  quantity: number;
+  product: Product;
+}
+
+export interface AddToCartRequest {
+  product_id: number;
+  quantity?: number;
+}

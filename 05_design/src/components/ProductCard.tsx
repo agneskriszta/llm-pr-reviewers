@@ -5,6 +5,7 @@ interface ProductCardProps {
   onEdit: (p: Product) => void;
   onDelete: (p: Product) => void;
   onOpenDetails: (p: Product) => void;
+  onAddToCart: (p: Product) => void;
 }
 
 export function ProductCard({
@@ -12,13 +13,36 @@ export function ProductCard({
   onEdit,
   onDelete,
   onOpenDetails,
+  onAddToCart,
 }: ProductCardProps) {
   return (
     <div className='product-card flex flex-col'>
       <div className='mb-3'>
-        <h3 className='product-card__title mb-2' title={product.name}>
-          {product.name}
-        </h3>
+        <div className='flex justify-between items-start mb-2'>
+          <h3 className='product-card__title flex-1' title={product.name}>
+            {product.name}
+          </h3>
+          <button
+            className='w-6 h-6 rounded-full bg-green-500 text-white flex items-center justify-center hover:bg-green-600 ml-2 disabled:opacity-50 disabled:cursor-not-allowed'
+            onClick={() => onAddToCart(product)}
+            disabled={product.stock === 0}
+            aria-label={`Add ${product.name} to cart`}
+            title={product.stock === 0 ? 'Out of stock' : 'Add to cart'}
+          >
+            <svg
+              width='12'
+              height='12'
+              viewBox='0 0 12 12'
+              fill='none'
+              stroke='currentColor'
+              strokeWidth='2'
+              strokeLinecap='round'
+              strokeLinejoin='round'
+            >
+              <path d='M6 1v10M1 6h10' />
+            </svg>
+          </button>
+        </div>
         <p
           className='product-card__desc mb-4'
           title={product.description || ''}
@@ -33,7 +57,11 @@ export function ProductCard({
           </div>
           <div className='text-[11px] text-gray-600'>
             <span className='font-medium text-gray-700'>Stock:</span>{' '}
-            <span>{product.stock}</span>
+            <span
+              className={product.stock === 0 ? 'text-red-500 font-medium' : ''}
+            >
+              {product.stock}
+            </span>
           </div>
         </div>
       </div>

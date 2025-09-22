@@ -4,13 +4,19 @@ import {
   deleteProduct,
   listProducts,
   updateProduct,
+  addToCart,
+  getCart,
+  removeFromCart,
+  updateCartItem,
+  checkout,
 } from './api';
-import type { Product, ProductCreate } from './types';
+import type { Product, ProductCreate, CartItem } from './types';
 import { Modal } from './components/Modal';
 // StatusBadge intentionally removed from main layout to match provided design screenshot
 // (can be reintroduced if needed)
 import { useApiHealth } from './hooks/useApiHealth';
 import { ProductCard } from './components/ProductCard.js';
+import { Cart } from './components/Cart';
 import './index.css';
 
 interface FormState {
@@ -29,12 +35,14 @@ const emptyForm: FormState = {
 
 function App() {
   const [products, setProducts] = useState<Product[]>([]);
+  const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState<FormState>(emptyForm);
   const [deleting, setDeleting] = useState<Product | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [isCheckingOut, setIsCheckingOut] = useState(false);
   const [refreshIndex, setRefreshIndex] = useState(0);
   const [filter, setFilter] = useState('');
   const [detailsProduct, setDetailsProduct] = useState<Product | null>(null);
@@ -55,6 +63,63 @@ function App() {
       .finally(() => setLoading(false));
     return () => abort.abort();
   }, [refreshIndex]);
+
+  // Load cart data
+  useEffect(() => {
+    const abort = new AbortController();
+    getCart(abort.signal)
+      .then(setCartItems)
+      .catch((e) => {
+        if (e.name !== 'AbortError') {
+          console.error('Failed to load cart:', e.message);
+        }
+      });
+    return () => abort.abort();
+  }, [refreshIndex]);
+
+  const handleAddToCart = async (product: Product) => {
+    try {
+      setError(null);
+      await addToCart({ product_id: product.id, quantity: 1 });
+      // Refresh both products and cart
+      refresh();
+    } catch (e: any) {
+      setError(e.message);
+    }
+  };
+
+  const handleRemoveFromCart = async (cartItemId: number) => {
+    try {
+      setError(null);
+      await removeFromCart(cartItemId);
+      refresh();
+    } catch (e: any) {
+      setError(e.message);
+    }
+  };
+
+  const handleUpdateQuantity = async (cartItemId: number, quantity: number) => {
+    try {
+      setError(null);
+      await updateCartItem(cartItemId, quantity);
+      refresh();
+    } catch (e: any) {
+      setError(e.message);
+    }
+  };
+
+  const handleCheckout = async () => {
+    try {
+      setIsCheckingOut(true);
+      setError(null);
+      await checkout();
+      refresh();
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setIsCheckingOut(false);
+    }
+  };
 
   const onChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
@@ -195,6 +260,7 @@ function App() {
               onEdit={openEdit}
               onDelete={setDeleting}
               onOpenDetails={setDetailsProduct}
+              onAddToCart={handleAddToCart}
             />
           ))}
           {!loading && filteredProducts.length === 0 && (
@@ -372,6 +438,15 @@ function App() {
           </div>
         )}
       </Modal>
+
+      {/* Cart component */}
+      <Cart
+        cartItems={cartItems}
+        onRemoveFromCart={handleRemoveFromCart}
+        onUpdateQuantity={handleUpdateQuantity}
+        onCheckout={handleCheckout}
+        isCheckingOut={isCheckingOut}
+      />
     </div>
   );
 }

@@ -6,9 +6,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from config import settings
-from database import Product, create_tables, get_db
+from database import Product, CartItem, create_tables, get_db
 
 
 class ProductCreate(BaseModel):
@@ -32,6 +33,21 @@ class ProductUpdate(BaseModel):
     price: Optional[float] = None
     description: Optional[str] = None
     stock: Optional[int] = None
+
+
+class CartItemResponse(BaseModel):
+    id: int
+    product_id: int
+    quantity: int
+    product: ProductResponse
+
+    class Config:
+        from_attributes = True
+
+
+class AddToCartRequest(BaseModel):
+    product_id: int
+    quantity: int = 1
 
 
 @asynccontextmanager
@@ -128,6 +144,128 @@ async def get_product(product_id: int, db: AsyncSession = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Product not found")
 
     return db_product
+
+
+# Cart endpoints
+@app.post("/cart/add", response_model=CartItemResponse)
+async def add_to_cart(request: AddToCartRequest, db: AsyncSession = Depends(get_db)):
+    # Check if product exists and has sufficient stock
+    result = await db.execute(select(Product).filter(Product.id == request.product_id))
+    product = result.scalar_one_or_none()
+    
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+    
+    if product.stock < request.quantity:
+        raise HTTPException(status_code=400, detail="Insufficient stock")
+    
+    # Check if item is already in cart
+    result = await db.execute(
+        select(CartItem).options(selectinload(CartItem.product)).filter(CartItem.product_id == request.product_id)
+    )
+    existing_cart_item = result.scalar_one_or_none()
+    
+    if existing_cart_item:
+        # Update quantity
+        new_quantity = existing_cart_item.quantity + request.quantity
+        if product.stock < new_quantity:
+            raise HTTPException(status_code=400, detail="Insufficient stock")
+        existing_cart_item.quantity = new_quantity
+        await db.commit()
+        await db.refresh(existing_cart_item)
+        return existing_cart_item
+    else:
+        # Create new cart item
+        cart_item = CartItem(
+            product_id=request.product_id,
+            quantity=request.quantity
+        )
+        db.add(cart_item)
+        await db.commit()
+        await db.refresh(cart_item)
+        
+        # Reload with product relationship
+        result = await db.execute(
+            select(CartItem).options(selectinload(CartItem.product)).filter(CartItem.id == cart_item.id)
+        )
+        cart_item_with_product = result.scalar_one()
+        return cart_item_with_product
+
+
+@app.get("/cart", response_model=List[CartItemResponse])
+async def get_cart(db: AsyncSession = Depends(get_db)):
+    result = await db.execute(
+        select(CartItem).options(selectinload(CartItem.product))
+    )
+    cart_items = result.scalars().all()
+    return cart_items
+
+
+@app.delete("/cart/{cart_item_id}", status_code=204)
+async def remove_from_cart(cart_item_id: int, db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(CartItem).filter(CartItem.id == cart_item_id))
+    cart_item = result.scalar_one_or_none()
+    
+    if not cart_item:
+        raise HTTPException(status_code=404, detail="Cart item not found")
+    
+    await db.delete(cart_item)
+    await db.commit()
+    return
+
+
+@app.put("/cart/{cart_item_id}", response_model=CartItemResponse)
+async def update_cart_item(cart_item_id: int, quantity: int, db: AsyncSession = Depends(get_db)):
+    if quantity <= 0:
+        raise HTTPException(status_code=400, detail="Quantity must be greater than 0")
+    
+    result = await db.execute(
+        select(CartItem).options(selectinload(CartItem.product)).filter(CartItem.id == cart_item_id)
+    )
+    cart_item = result.scalar_one_or_none()
+    
+    if not cart_item:
+        raise HTTPException(status_code=404, detail="Cart item not found")
+    
+    # Check stock availability
+    if cart_item.product.stock < quantity:
+        raise HTTPException(status_code=400, detail="Insufficient stock")
+    
+    cart_item.quantity = quantity
+    await db.commit()
+    await db.refresh(cart_item)
+    return cart_item
+
+
+@app.post("/cart/checkout", status_code=200)
+async def checkout(db: AsyncSession = Depends(get_db)):
+    # Get all cart items
+    result = await db.execute(
+        select(CartItem).options(selectinload(CartItem.product))
+    )
+    cart_items = result.scalars().all()
+    
+    if not cart_items:
+        raise HTTPException(status_code=400, detail="Cart is empty")
+    
+    # Update product stock and clear cart
+    for cart_item in cart_items:
+        product = cart_item.product
+        
+        if not product:
+            raise HTTPException(status_code=404, detail=f"Product {cart_item.product_id} not found")
+        
+        if product.stock < cart_item.quantity:
+            raise HTTPException(
+                status_code=400, 
+                detail=f"Insufficient stock for product {product.name}"
+            )
+        
+        product.stock -= cart_item.quantity
+        await db.delete(cart_item)
+    
+    await db.commit()
+    return {"message": "Checkout successful"}
 
 
 if __name__ == "__main__":
