@@ -1,0 +1,152 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-gray-50 text-gray-800 antialiased font-sans;
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+}
+
+/* Design Tokens (mapped from Figma – update with exact values when provided) */
+:root {
+  --pm-color-bg: #f9fafb;
+  --pm-color-surface: #ffffff;
+  --pm-color-surface-alt: #fcfcfd;
+  --pm-color-border: #e5e7eb;
+  --pm-color-border-strong: #d1d5db;
+  --pm-color-text: #1f2937;
+  --pm-color-text-subtle: #6b7280;
+  --pm-color-primary: #318ef8;
+  --pm-color-primary-hover: #166fde;
+  --pm-color-danger: #dc2626;
+  --pm-color-danger-hover: #b91c1c;
+  --pm-radius-sm: 6px;
+  --pm-radius: 12px;
+  --pm-radius-lg: 16px;
+  --pm-shadow-focus: 0 0 0 3px rgba(49, 142, 248, 0.35);
+  --pm-spacing-xs: 4px;
+  --pm-spacing-sm: 8px;
+  --pm-spacing: 12px;
+  --pm-spacing-md: 16px;
+  --pm-spacing-lg: 24px;
+  --pm-spacing-xl: 32px;
+}
+
+/* Buttons */
+.btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-[var(--pm-radius-sm)] bg-primary-600 text-white font-medium text-sm px-5 h-10 shadow-elev-1 hover:bg-primary-500 active:bg-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary-500 disabled:opacity-50 disabled:cursor-not-allowed transition;
+}
+.btn-dark {
+  @apply inline-flex items-center justify-center gap-2 rounded-md bg-[#030213] text-white font-medium text-[11px] leading-none tracking-wide px-4 h-8 shadow-elev-1 hover:bg-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#030213] disabled:opacity-50 disabled:cursor-not-allowed transition;
+}
+.btn-lg {
+  @apply h-11 px-6 text-[15px];
+}
+.btn-secondary {
+  @apply inline-flex items-center justify-center gap-2 rounded-[var(--pm-radius-sm)] bg-white border border-gray-300 text-gray-700 font-medium text-sm px-5 h-10 shadow-elev-1 hover:bg-gray-50 active:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary-500 disabled:opacity-50 disabled:cursor-not-allowed transition;
+}
+.btn-danger {
+  @apply bg-red-600 hover:bg-red-500 focus-visible:ring-red-500;
+}
+.btn-ghost {
+  @apply bg-transparent border border-transparent shadow-none hover:bg-gray-100 text-gray-600;
+}
+
+.input {
+  @apply block w-full rounded-[6.75px] bg-[#F3F3F5] px-3 py-2 text-sm leading-tight placeholder:text-gray-500 border-none focus:outline-none focus:ring-2 focus:ring-primary-500/40 transition;
+}
+
+.card {
+  @apply bg-white rounded-[var(--pm-radius-lg)] shadow-elev-1 border border-gray-200 p-6 md:p-7;
+}
+
+.table-header {
+  @apply text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-gray-500/80;
+}
+
+.table-row {
+  @apply hover:bg-gray-50 transition;
+}
+
+.modal-backdrop {
+  @apply fixed inset-0 bg-black/40 backdrop-blur-sm flex items-start justify-center overflow-y-auto py-10 px-4 z-40;
+}
+
+.modal-panel {
+  @apply bg-white rounded-[8.75px] w-full max-w-lg relative border border-black/10 shadow;
+}
+
+.section-title {
+  @apply text-lg font-semibold text-gray-900 tracking-tight;
+}
+
+.app-header {
+  @apply bg-white/85 backdrop-blur supports-[backdrop-filter]:bg-white/65 border-b border-gray-200 shadow-elev-1;
+}
+
+/* Search Input derived from Figma (392px width, 31.5px height approximated) */
+.search-input {
+  /* Left padding increased to make room for the 14px icon + ~12px gap (total ~26px) */
+  @apply w-full max-w-[392px] h-8 rounded-[6.75px] bg-[#F3F3F5] pl-11 pr-3 text-[12px] leading-none text-gray-700 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/40;
+}
+
+/* Table refinements */
+.table-row td {
+  @apply align-middle;
+}
+.table-row:hover td {
+  @apply bg-gray-50;
+}
+
+/* Utility wrappers */
+.surface {
+  @apply bg-white rounded-[var(--pm-radius-lg)] border border-gray-200;
+}
+.surface-alt {
+  @apply bg-[var(--pm-color-surface-alt)] rounded-[var(--pm-radius-lg)] border border-gray-100;
+}
+
+/* Shadow utilities mapping */
+.shadow-elev-1 {
+  @apply shadow-sm;
+}
+.shadow-elev-2 {
+  @apply shadow;
+}
+
+.divider {
+  @apply h-px bg-gray-200 my-4;
+}
+
+/* Product Grid */
+.product-grid {
+  @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5;
+}
+/* Product Card */
+.product-card {
+  @apply flex flex-col rounded-[12.75px] border border-black/10 bg-white p-4 h-[235px] w-full shadow-sm relative overflow-hidden transition-shadow hover:shadow;
+}
+.product-card__title {
+  @apply text-[13px] font-medium leading-snug line-clamp-2 pr-2 text-black;
+}
+.product-card__desc {
+  @apply text-[12px] leading-snug text-gray-600 line-clamp-3;
+}
+.product-card__price {
+  @apply text-[14px] font-semibold text-black leading-none;
+}
+.product-card__sub {
+  @apply text-[10px] uppercase tracking-wide text-gray-400 mt-1;
+}
+.product-card__stock-badge {
+  @apply inline-flex items-center justify-center min-w-8 px-2 h-6 rounded-md bg-[#F3F3F5] text-[12px] font-medium text-gray-700;
+}
+.product-card__action {
+  @apply text-[11px] font-medium;
+}
